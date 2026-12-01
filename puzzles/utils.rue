@@ -1,0 +1,127 @@
+export fn sort_desc(numbers: List<Int>) -> List<Int> {
+    let min = min(numbers);
+
+    if min is nil {
+        return nil;
+    }
+
+    let { removed, rest } = remove(numbers, min.first);
+
+    [...sort_desc(rest), ...removed]
+}
+
+struct RemoveResult {
+    removed: List<Int> = nil,
+    rest: List<Int> = nil,
+}
+
+fn remove(numbers: List<Int>, value_to_remove: Int) -> RemoveResult {
+    for number in numbers fold result = (RemoveResult {}) {
+        if number == value_to_remove {
+            RemoveResult { ...result, removed: [number, ...result.removed] }
+        } else {
+            RemoveResult { ...result, rest: [number, ...result.rest] }
+        }
+    }
+}
+
+export fn min(numbers: List<Int>) -> [Int] | nil {
+    if numbers is nil {
+        return nil;
+    }
+
+    let (first, rest) = numbers;
+
+    let rest_min = min(rest);
+
+    if rest_min is nil || rest_min.first >= first {
+        return [first];
+    }
+
+    [rest_min.first]
+}
+
+export fn max(numbers: List<Int>) -> [Int] | nil {
+    if numbers is nil {
+        return nil;
+    }
+
+    let (first, rest) = numbers;
+
+    let rest_max = max(rest);
+
+    if rest_max is nil || rest_max.first <= first {
+        return [first];
+    }
+
+    [rest_max.first]
+}
+
+export fn parse_numbers(input: String) -> List<Int> {
+    if input.length == 0 {
+        return nil;
+    }
+
+    match input[0] {
+        " " | "\t" | "\r" | "\n" => parse_numbers(input[1..]),
+        _ as char if is_digit(char) => {
+            let { number, remainder } = parse_number(input);
+            [number, ...parse_numbers(remainder)]
+        }
+        _ => {
+            raise "Unexpected character";
+        }
+    }
+}
+
+struct ParseNumberResult {
+    number: Int,
+    multiply_previous_digit: Int,
+    remainder: String,
+}
+
+fn parse_number(input: String) -> ParseNumberResult {
+    let digit = input[0] as Int - "0" as Int;
+    let remainder = input[1..];
+
+    if input.length > 1 && is_digit(input[1]) {
+        let { number, multiply_previous_digit, remainder } = parse_number(remainder);
+        return ParseNumberResult {
+            number: digit * multiply_previous_digit + number,
+            multiply_previous_digit: multiply_previous_digit * 10,
+            remainder,
+        };
+    }
+
+    ParseNumberResult { number: digit, multiply_previous_digit: 10, remainder }
+}
+
+fn is_digit(char: String) -> Bool {
+    char >= "0" && char <= "9"
+}
+
+test fn test_sort_desc() {
+    assert deep_equal(sort_desc([42, 34, 17, 33, 42]), [42, 42, 34, 33, 17]);
+}
+
+test fn test_remove() {
+    assert deep_equal(
+        remove([42, 34, 17, 33, 42], 42),
+        RemoveResult { removed: [42, 42], rest: [34, 17, 33] },
+    );
+}
+
+test fn test_min() {
+    assert deep_equal(min([42, 34, 17, 33, 42]), [17]);
+}
+
+test fn test_parse_numbers() {
+    assert deep_equal(parse_numbers("0"), [0]);
+    assert deep_equal(parse_numbers("42 34"), [42, 34]);
+}
+
+test fn test_parse_number() {
+    assert parse_number("0").number == 0;
+    assert parse_number("42").number == 42;
+    assert parse_number("838").number == 838;
+}
