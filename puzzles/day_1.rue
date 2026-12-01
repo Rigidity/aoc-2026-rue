@@ -1,5 +1,92 @@
 import utils::{max, parse_numbers, sort_desc};
 
+fn solve(input: String) -> (Int, Int) {
+    let numbers = parse_numbers(input);
+    let sorted = sort_desc(numbers);
+    let groups = groups(sorted);
+
+    let [a, b, c] = frequent_groups(groups);
+    let part_1 = a.value * b.value * c.value;
+
+    let [a, b, c] = infrequent_groups(groups);
+    let part_2 = a.value * b.value * c.value;
+
+    (part_1, part_2)
+}
+
+fn frequent_groups(groups: List<Group>) -> [Group, Group, Group] {
+    let empty = Group { value: 0, occurences: -1 };
+
+    for group in groups fold [a, b, c] = [empty, empty, empty] {
+        if (a.occurences <= b.occurences) & (a.occurences <= c.occurences) {
+            if a.occurences < group.occurences {
+                [group, b, c]
+            } else {
+                [a, b, c]
+            }
+        } else if (b.occurences <= c.occurences) & (b.occurences <= a.occurences) {
+            if b.occurences < group.occurences {
+                [a, group, c]
+            } else {
+                [a, b, c]
+            }
+        } else if c.occurences < group.occurences {
+            [a, b, group]
+        } else {
+            [a, b, c]
+        }
+    }
+}
+
+fn infrequent_groups(groups: List<Group>) -> [Group, Group, Group] {
+    let empty = Group {
+        value: 0,
+        occurences: unchecked_cast::<(Int, nil)>(max(
+            for group in groups { group.occurences + 1 },
+        )).first,
+    };
+
+    for group in groups fold [a, b, c] = [empty, empty, empty] {
+        if (a.occurences >= b.occurences) & (a.occurences >= c.occurences) {
+            if a.occurences > group.occurences {
+                [group, b, c]
+            } else {
+                [a, b, c]
+            }
+        } else if (b.occurences >= c.occurences) & (b.occurences >= a.occurences) {
+            if b.occurences > group.occurences {
+                [a, group, c]
+            } else {
+                [a, b, c]
+            }
+        } else if c.occurences > group.occurences {
+            [a, b, group]
+        } else {
+            [a, b, c]
+        }
+    }
+}
+
+struct Group {
+    value: Int,
+    occurences: Int,
+}
+
+fn groups(numbers: List<Int>) -> List<Group> {
+    if numbers is nil {
+        return [];
+    }
+
+    let (value, rest) = numbers;
+    let rest_groups = groups(rest);
+
+    if rest_groups is nil || rest_groups.first.value != value {
+        [Group { value, occurences: 1 }, ...rest_groups]
+    } else {
+        [Group { value, occurences: 1 + rest_groups.first.occurences }, ...rest_groups.rest]
+    }
+}
+
 export fn day_1_example() -> (Int, Int) {
     solve(
         "
@@ -2057,91 +2144,4 @@ export fn day_1() -> (Int, Int) {
         528
         ",
     )
-}
-
-fn solve(input: String) -> (Int, Int) {
-    let numbers = parse_numbers(input);
-    let sorted = sort_desc(numbers);
-    let groups = groups(sorted);
-
-    let [a, b, c] = frequent_groups(groups);
-    let part_1 = a.value * b.value * c.value;
-
-    let [a, b, c] = infrequent_groups(groups);
-    let part_2 = a.value * b.value * c.value;
-
-    (part_1, part_2)
-}
-
-fn frequent_groups(groups: List<Group>) -> [Group, Group, Group] {
-    let empty = Group { value: 0, occurences: -1 };
-
-    for group in groups fold [a, b, c] = [empty, empty, empty] {
-        if (a.occurences <= b.occurences) & (a.occurences <= c.occurences) {
-            if a.occurences < group.occurences {
-                [group, b, c]
-            } else {
-                [a, b, c]
-            }
-        } else if (b.occurences <= c.occurences) & (b.occurences <= a.occurences) {
-            if b.occurences < group.occurences {
-                [a, group, c]
-            } else {
-                [a, b, c]
-            }
-        } else if c.occurences < group.occurences {
-            [a, b, group]
-        } else {
-            [a, b, c]
-        }
-    }
-}
-
-fn infrequent_groups(groups: List<Group>) -> [Group, Group, Group] {
-    let empty = Group {
-        value: 0,
-        occurences: unchecked_cast::<(Int, nil)>(max(
-            for group in groups { group.occurences + 1 },
-        )).first,
-    };
-
-    for group in groups fold [a, b, c] = [empty, empty, empty] {
-        if (a.occurences >= b.occurences) & (a.occurences >= c.occurences) {
-            if a.occurences > group.occurences {
-                [group, b, c]
-            } else {
-                [a, b, c]
-            }
-        } else if (b.occurences >= c.occurences) & (b.occurences >= a.occurences) {
-            if b.occurences > group.occurences {
-                [a, group, c]
-            } else {
-                [a, b, c]
-            }
-        } else if c.occurences > group.occurences {
-            [a, b, group]
-        } else {
-            [a, b, c]
-        }
-    }
-}
-
-struct Group {
-    value: Int,
-    occurences: Int,
-}
-
-fn groups(numbers: List<Int>) -> List<Group> {
-    if numbers is nil {
-        return [];
-    }
-
-    let (value, rest) = numbers;
-    let rest_groups = groups(rest);
-
-    if rest_groups is nil || rest_groups.first.value != value {
-        [Group { value, occurences: 1 }, ...rest_groups]
-    } else {
-        [Group { value, occurences: 1 + rest_groups.first.occurences }, ...rest_groups.rest]
-    }
 }
